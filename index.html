@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Derivada por Límite Visual</title>
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@11.5.0/lib/browser/math.js"></script>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f5f0fa;
+      color: #3d0066;
+      padding: 20px;
+    }
+    h1 {
+      color: #6a0dad;
+      text-align: center;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 5px;
+      border: 1px solid #6a0dad;
+      background: #fff;
+      color: #3d0066;
+    }
+    button:hover {
+      background: #e0d0f5;
+    }
+    .output {
+      background: #fff;
+      border: 2px solid #6a0dad;
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 20px;
+      box-shadow: 0 0 10px #d8c2f0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #6a0dad;
+      padding: 8px;
+      text-align: center;
+    }
+    #grafica {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>💜 Derivada por Límite Visual</h1>
+  <label>Ingresa una función f(x):</label>
+  <input type="text" id="funcion" value="x^2">
+  <button onclick="resolver()">Resolver</button>
+
+  <div id="procedimiento" class="output"></div>
+  <div id="tablaSignos" class="output"></div>
+  <div id="grafica" class="output"></div>
+  <div id="tablaValores" class="output"></div>
+
+  <script>
+    function resolver() {
+      const expr = document.getElementById("funcion").value;
+      const f = math.parse(expr);
+      const fxh = f.transform(node => node.name === 'x' ? math.parse('x + h') : node);
+      const paso2 = math.simplify(`(${fxh.toString()}) - (${f.toString()})`);
+      const paso3 = math.simplify(`(${paso2.toString()}) / h`);
+      const paso4 = math.simplify(paso3.toString());
+      const derivada = math.derivative(expr, 'x');
+
+      document.getElementById("procedimiento").innerHTML = `
+        <h2>📘 Procedimiento paso a paso</h2>
+        <div style="font-size:18px;">1. Definición: \\( \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h} \\)</div>
+        <div style="font-size:18px;">2. Sustituimos \\( f(x) = ${expr} \\)</div>
+        <div style="font-size:18px;">3. Calculamos \\( f(x+h) = ${fxh.toString()} \\)</div>
+        <div style="font-size:18px;">4. Restamos: \\( f(x+h) - f(x) = ${paso2.toString()} \\)</div>
+        <div style="font-size:18px;">5. Dividimos entre \\( h \\): \\( \\frac{${paso2.toString()}}{h} = ${paso3.toString()} \\)</div>
+        <div style="font-size:18px;">6. Simplificamos: \\( ${paso4.toString()} \\)</div>
+        <div style="font-size:18px;">7. Aplicamos el límite: \\( \\lim_{h \\to 0} ${paso4.toString()} = ${derivada.toString()} \\)</div>
+        <div style="font-size:20px; font-weight:bold; margin-top:10px;">✅ Resultado final: \\( f'(x) = ${derivada.toString()} \\)</div>
+      `;
+      MathJax.typeset();
+
+      // Tabla de signos
+      let signos = "<h2>📊 Tabla de signos</h2><table><tr><th>Intervalo</th><th># Prueba</th><th>f(x)</th><th>Signo</th><th>Comportamiento</th></tr>";
+      for (let i = -5; i <= 5; i++) {
+        const val = math.evaluate(expr, {x: i});
+        signos += `<tr><td>${i}</td><td>${i}</td><td>${val.toFixed(2)}</td><td>${val > 0 ? '+' : (val < 0 ? '-' : '0')}</td><td>${val > 0 ? 'Creciente' : (val < 0 ? 'Decreciente' : 'Estacionario')}</td></tr>`;
+      }
+      signos += "</table>";
+      document.getElementById("tablaSignos").innerHTML = signos;
+
+      // Gráfica
+      const x_vals = math.range(-10, 10, 0.5).toArray();
+      const y_vals = x_vals.map(x => math.evaluate(expr, {x}));
+      Plotly.newPlot('grafica', [{
+        x: x_vals,
+        y: y_vals,
+        type: 'scatter',
+        name: 'f(x)',
+        line: {color: '#6a0dad'}
+      }], {
+        title: '📈 Gráfica de f(x)',
+        paper_bgcolor: '#f5f0fa',
+        plot_bgcolor: '#f5f0fa'
+      });
+
+      // Tabla de valores
+      let tabla = "<h2>📋 Tabla de valores</h2><table><tr><th>x</th><th>f(x)</th></tr>";
+      for (let i = -10; i <= 10; i += 2) {
+        const val = math.evaluate(expr, {x: i});
+        tabla += `<tr><td>${i}</td><td>${val.toFixed(2)}</td></tr>`;
+      }
+      tabla += "</table>";
+      document.getElementById("tablaValores").innerHTML = tabla;
+    }
+  </script>
+</body>
+</html>
